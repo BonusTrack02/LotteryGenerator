@@ -21,7 +21,8 @@ import com.bonustrack02.lotterygenerator.ui.theme.LotteryYellow
 @Composable
 fun LotteryBall(
     number: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isMuted: Boolean = false,
 ) {
     val ballColor = when (number) {
         in 1..10 -> LotteryYellow
@@ -35,11 +36,14 @@ fun LotteryBall(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(40.dp)
-            .background(color = ballColor, shape = CircleShape)
+            .background(
+                color = if (isMuted) MaterialTheme.colorScheme.surfaceContainerHighest else ballColor,
+                shape = CircleShape,
+            )
     ) {
         Text(
             text = number.toString(),
-            color = Color.White,
+            color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyMedium
         )
