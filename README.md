@@ -3,6 +3,19 @@
 ## You can download on...
 [Google Play link](https://play.google.com/store/apps/details?id=com.bonustrack02.lotterygenerator)
 
+## 앱에서 회차별 비교
+
+기록 화면은 서버에 저장된 최신 추첨 결과를 기본 비교 회차로 선택합니다. 상단에서 회차를 검색하고 선택하면 아래의 모든 생성 기록에 같은 회차의 본번호 일치 개수, 보너스 일치 여부, 등수 조건이 표시됩니다. 생성일·실제 구매 여부와 관계없이 번호를 비교하는 기능이며, 생성 기록의 Room 스키마와 Unix 초 타임스탬프는 그대로 사용합니다.
+
+최신 회차 조회는 `round` 내림차순으로 문서 한 개를 서버 우선으로 확인합니다. 선택한 회차는 먼저 `Source.CACHE`로 기기의 Firestore 캐시만 확인하고, 저장된 문서가 없을 때만 서버에 요청합니다. 과거 회차를 선택한 채 새로고침해도 해당 회차가 캐시에 있으면 다시 서버에서 읽지 않습니다. Android Firestore 캐시에 저장된 결과는 앱 재실행 후와 오프라인에서도 비교할 수 있으며, 저장된 결과라는 안내를 표시합니다. 캐시가 정리되거나 앱 데이터가 삭제되면 다음 조회 시 서버에서 다시 가져옵니다. 결과 조회가 실패하면 미당첨으로 판정하지 않고 재시도 안내를 표시합니다.
+
+기록 화면의 최신 회차 새로고침은 조회가 끝난 시점부터 성공 시 60초, 실패 시 5초 동안 재요청을 제한합니다. 서버에 연결하지 못해 캐시만 반환된 경우에도 5초 후 다시 확인할 수 있습니다. 버튼 아래에 남은 초를 표시하며, 오류 화면의 다시 시도 버튼에도 같은 제한을 적용합니다. 대기 중에도 다른 회차를 선택하고 비교할 수 있습니다. 남은 시간은 기기의 경과 시간을 기준으로 계산합니다. 이 대기 상태는 기록 화면의 ViewModel에서 관리하며 앱 프로세스를 완전히 재시작하면 초기화됩니다.
+
+```sh
+./gradlew :app:assembleDebug :domain:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest
+```
+
 ## 추첨 결과 저장
 
 Firestore의 `draws/{회차}` 문서에 `round`, `drawDate` (`YYYY-MM-DD`), `numbers` (본번호 6개), `bonusNumber`, `sourceUrl`, `importedAt`을 저장합니다. 초기 적재와 주간 갱신은 동행복권의 JSON 조회를 사용합니다. [동행복권 회차별 당첨번호](https://www.dhlottery.co.kr/lt645/winNumber)

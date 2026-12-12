@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isLotteryNumber(number) {
+      return number is int && number >= 1 && number <= 45;
+    }
+
+    function isValidSavedTicket(ticket) {
+      return ticket.keys().hasAll(['numbers', 'generationTimestamp'])
+        && ticket.keys().hasOnly(['numbers', 'generationTimestamp'])
+        && ticket.generationTimestamp is int
+        && ticket.numbers is list
+        && ticket.numbers.size() == 6
+        && ticket.numbers.toSet().size() == 6
+        && isLotteryNumber(ticket.numbers[0])
+        && isLotteryNumber(ticket.numbers[1])
+        && isLotteryNumber(ticket.numbers[2])
+        && isLotteryNumber(ticket.numbers[3])
+        && isLotteryNumber(ticket.numbers[4])
+        && isLotteryNumber(ticket.numbers[5]);
+    }
+
+    match /users/{uid}/savedTickets/{ticketId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidSavedTicket(request.resource.data);
+    }
+  }
+}
