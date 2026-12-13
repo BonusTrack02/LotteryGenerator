@@ -2,17 +2,29 @@
 
 The `Google Play CD` workflow uses the tag suffix to select the deployment:
 
-- `*-beta` builds, signs, and publishes an app bundle to internal testing.
-- `*-prod` promotes the matching internal release to production.
+- `*-beta` builds, signs, and publishes an app bundle to open testing (`beta`).
+- `*-prod` promotes the matching open testing release to production.
 
-It can also be run manually from the Actions tab. A manual production run
-requires the existing internal `versionCode` to promote.
+It can also be run manually from the Actions tab:
+
+| Target | version_code | Action |
+| --- | --- | --- |
+| `beta` | Empty | Build and upload a new bundle to open testing. |
+| `beta` | Existing internal versionCode | Promote that exact internal release to open testing without rebuilding or uploading it again. |
+| `internal` | Empty | Build and upload a new bundle to internal testing. |
+| `production` | Existing open testing versionCode | Promote that exact open testing release to production. |
+
+For example, `target=beta` and `version_code=20` promotes versionCode 20 from
+internal testing to open testing. Select the branch containing the workflow
+configuration you intend to run.
 
 ## GitHub environment
 
 Create environments named `google-play-internal` and
 `google-play-production`. Add protection rules if a manual approval should be
-required before a deployment, especially for production.
+required before a deployment, especially for production. The existing
+`google-play-internal` environment supplies credentials for both internal and
+open testing; its name is retained so existing secrets and WIF bindings work.
 
 ## Google Cloud authentication
 
@@ -31,9 +43,10 @@ must have `roles/iam.workloadIdentityUser` on the service account. Invite the
 same service account in Google Play Console and grant app-level permissions to
 release to testing tracks and production.
 
-The internal deployment builds the signed bundle before authenticating. GitHub
+New test deployments build the signed bundle before authenticating. GitHub
 OIDC credentials are short-lived, so authentication is intentionally performed
-immediately before the Play API upload.
+immediately before the Play API upload. Open testing promotions prepare the
+Gradle task before authenticating and do not rebuild the bundle.
 
 ## Required secrets
 
@@ -69,14 +82,14 @@ repository.
 
 ## Release flow
 
-1. Increment `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Complete the normal Git Flow release into `main`.
+1. Confirm and update `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Prepare a release branch from the verified `develop` commit.
 3. Push a beta tag containing the app version and `versionCode`, for example
-   `2.12.0+19-beta`. The workflow uploads versionCode 19 to internal testing.
-4. After testing that release, push `2.12.0+19-prod`. The workflow extracts
-   versionCode 19 from the tag and promotes that exact internal release to
-   production.
+   `2.12.0+20-beta`. The workflow uploads versionCode 20 to open testing.
+4. After testing and completing the release into `main`, push
+   `2.12.0+20-prod`. The workflow extracts versionCode 20 from the tag and
+   promotes that exact open testing release to production.
 
-Every beta upload must use a `versionCode` that has not been uploaded before.
+Every new bundle upload must use a `versionCode` that has not been uploaded before.
 The corresponding production tag must use the same versionCode so that the
 tested artifact is promoted without rebuilding or uploading it again.

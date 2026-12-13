@@ -10,13 +10,14 @@ on:
       target:
         description: Google Play deployment target
         required: true
-        default: internal
+        default: beta
         type: choice
         options:
           - internal
+          - beta
           - production
       version_code:
-        description: Existing internal versionCode to promote (production only)
+        description: Existing versionCode to promote (beta from internal, production from beta)
         required: false
         type: string
 
@@ -25,11 +26,12 @@ permissions:
   id-token: write
 
 jobs:
-  publish_internal:
-    name: Publish to internal testing
+  publish_testing:
+    name: Build and publish test release
     if: >-
       (github.event_name == 'push' && endsWith(github.ref_name, '-beta')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.target == 'internal')
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'internal') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'beta' && inputs.version_code == '')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: google-play-internal
@@ -38,6 +40,7 @@ jobs:
       cancel-in-progress: false
 
     env:
+      TESTING_TRACK: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'internal' && 'internal' || 'beta' }}
       GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
       UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
       SIGNING_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
@@ -113,8 +116,8 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
-      - name: Publish app bundle to internal testing
-        run: ./gradlew publishReleaseBundle --track internal --release-status completed --no-daemon
+      - name: Publish app bundle to testing track
+        run: ./gradlew publishReleaseBundle --track "$TESTING_TRACK" --release-status completed --no-daemon
 
       - name: Upload signed app bundle
         if: success()
@@ -124,6 +127,65 @@ jobs:
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+
+  promote_open_testing:
+    name: Promote to open testing
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'beta' && inputs.version_code != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: google-play-internal
+    concurrency:
+      group: google-play-internal
+      cancel-in-progress: false
+
+    env:
+      VERSION_CODE: ${{ inputs.version_code }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Validate promotion configuration
+        shell: bash
+        env:
+          WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          : "${WORKLOAD_IDENTITY_PROVIDER:?GCP_WORKLOAD_IDENTITY_PROVIDER is required}"
+          : "${SERVICE_ACCOUNT:?GCP_SERVICE_ACCOUNT is required}"
+          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "A positive numeric versionCode is required for open testing promotion." >&2
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Prepare promotion task
+        run: ./gradlew help --task promoteReleaseArtifact --no-daemon
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Promote internal release to open testing
+        run: >-
+          ./gradlew promoteReleaseArtifact
+          --from-track internal
+          --promote-track beta
+          --version-code "$VERSION_CODE"
+          --release-status completed
+          --no-daemon
 
   promote_production:
     name: Promote to production
@@ -189,10 +251,10 @@ jobs:
 
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
 
-      - name: Promote internal release to production
+      - name: Promote open testing release to production
         run: >-
           ./gradlew promoteReleaseArtifact
-          --from-track internal
+          --from-track beta
           --promote-track production
           --version-code ${{ steps.release.outputs.version_code }}
           --release-status completed
