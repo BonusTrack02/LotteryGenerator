@@ -1,21 +1,9 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep source locations available when retracing Crashlytics reports.
+# https://firebase.google.com/docs/crashlytics/android/get-deobfuscated-reports
+-keepattributes SourceFile,LineNumberTable
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Room, Hilt, Navigation, Compose, DataStore, Coroutines, Serialization and
+# Google Mobile Ads supply their own consumer rules, including generated rules.
+# Firestore fields are read explicitly; no model reflection rules are needed.
+# Add narrowly scoped app rules here only when introducing indirect usages.
+# See docs/R8_OPTIMIZATION.md for the dependency audit and release checks.
