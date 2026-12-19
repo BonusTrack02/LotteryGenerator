@@ -82,7 +82,9 @@ android {
             buildConfigField("String", "admobWebViewBannerId", "\"${localProperties.getProperty("admobWebViewBannerAdId")}\"")
             buildConfigField("String", "admobAppOpenId", "\"${localProperties.getProperty("admobAppOpenAdId")}\"")
 
-            isMinifyEnabled = false
+            // Optimize the app and its library dependencies together using their consumer rules.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
