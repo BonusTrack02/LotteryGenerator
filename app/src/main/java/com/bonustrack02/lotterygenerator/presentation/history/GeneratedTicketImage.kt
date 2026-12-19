@@ -2,7 +2,6 @@ package com.bonustrack02.lotterygenerator.presentation.history
 
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,8 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.bonustrack02.lotterygenerator.R
-import java.text.SimpleDateFormat
-import java.util.Date
 
 val PaperColor = Color(0xFFFFFDF5)
 val InkColor = Color(0xFF333333)
@@ -40,12 +37,7 @@ fun GeneratedTicketImage(
     modifier: Modifier = Modifier
 ) {
     val locale = LocalLocale.current.platformLocale
-    val dateTimePattern = DateFormat.getBestDateTimePattern(locale, "yMdHms")
-    val dateStr = SimpleDateFormat(dateTimePattern, locale).format(
-        Date(
-            timestamp * 1000
-        )
-    )
+    val dateStr = remember(timestamp, locale) { timestamp.toFormattedDateString(locale) }
 
     val density = LocalDensity.current
     val dateTimeString = stringResource(R.string.share_image_datetime, dateStr)

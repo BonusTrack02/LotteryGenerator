@@ -38,8 +38,12 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     api(libs.datastore.preferences)
+    implementation(platform(libs.firebase.bom))
+    api(libs.firebase.firestore)
+    implementation(libs.coroutines.play.services)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
