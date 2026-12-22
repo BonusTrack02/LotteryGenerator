@@ -42,9 +42,13 @@ jobs:
       - name: Sync draw results
         env:
           LOTTO_FIRESTORE_PROJECT: ${{ vars.LOTTO_FIRESTORE_PROJECT }}
+          LOTTO_DRAW_NOTIFICATIONS_ENABLED: ${{ vars.LOTTO_DRAW_NOTIFICATIONS_ENABLED }}
         run: |
           args=(--project "$LOTTO_FIRESTORE_PROJECT")
           if [[ "$GITHUB_EVENT_NAME" == 'schedule' ]]; then
             args+=(--scheduled)
+          fi
+          if [[ "$LOTTO_DRAW_NOTIFICATIONS_ENABLED" == 'true' ]]; then
+            args+=(--notify)
           fi
           npm --prefix functions run sync -- "${args[@]}"

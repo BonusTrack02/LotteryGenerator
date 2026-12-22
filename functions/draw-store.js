@@ -15,7 +15,7 @@ async function readLatestStoredDraw(db) {
   return draw;
 }
 
-async function saveDraws(db, draws) {
+async function saveDraws(db, draws, { queueNotification = false } = {}) {
   const collection = db.collection('draws');
   let inserted = 0;
   for (let offset = 0; offset < draws.length; offset += writeBatchSize) {
@@ -37,6 +37,16 @@ async function saveDraws(db, draws) {
           sourceUrl: resultPage,
           importedAt: FieldValue.serverTimestamp(),
         });
+        // Only the newest newly inserted result produces an alert. The outbox and
+        // result commit together, so a failed FCM request cannot lose the alert.
+        if (queueNotification && draw.round === draws.at(-1).round) {
+          transaction.create(db.collection('drawNotifications').doc(String(draw.round)), {
+            round: draw.round,
+            status: 'pending',
+            createdAt: FieldValue.serverTimestamp(),
+            completedAt: null,
+          });
+        }
         created++;
       }
       return created;

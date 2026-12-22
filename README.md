@@ -26,6 +26,8 @@ GitHub Actions의 **Sync lotto draws**가 매주 토요일 21:10 KST에 새 회�
 
 워크플로는 Workload Identity Federation으로 인증합니다. 저장소의 Actions 변수에 `LOTTO_FIRESTORE_PROJECT`, `LOTTO_WIF_PROVIDER`, `LOTTO_SYNC_SERVICE_ACCOUNT`를 지정합니다. 서비스 계정에는 Firestore의 조회, 트랜잭션 시작·종료, 새 문서 생성 권한이 필요합니다. 인증 제공자는 이 저장소의 기본 브랜치에서 실행되는 `sync-lotto-draws.yml`에 연결합니다. [Google Cloud GitHub 인증 설정](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
 
+추첨 결과 푸시는 앱 설정에서 **추첨 결과 알림**을 켠 사용자에게 발송합니다. 앱 알림 기능을 배포한 뒤 FCM API·서비스 계정 권한을 준비하고 Actions 변수 `LOTTO_DRAW_NOTIFICATIONS_ENABLED`를 `true`로 지정하면, 새 결과 저장 후 FCM 발송을 실행합니다. 발송 실패는 다음 실행에서 재시도합니다. [알림 설정·발송 규약·운영 활성화](docs/DRAW_NOTIFICATIONS.md)
+
 로컬 작업에는 Node.js 22와 대상 Firestore 프로젝트 권한이 있는 Application Default Credentials를 사용합니다. [로컬 ADC 설정](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
 
 ```sh
