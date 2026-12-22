@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.bonustrack02.lotterygenerator.BuildConfig
+import com.bonustrack02.lotterygenerator.notification.DrawNotificationChannel
 import com.bonustrack02.lotterygenerator.presentation.history.HistoryScreen
 import com.bonustrack02.lotterygenerator.presentation.home.HomeScreen
 import com.bonustrack02.lotterygenerator.presentation.navigation.BottomNavItem
@@ -101,7 +102,9 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     NavHost(
                         navController = navController,
-                        startDestination = Route.Home,
+                        startDestination = if (intent.getBooleanExtra(DrawNotificationChannel.OPEN_HISTORY, false)) {
+                            Route.History
+                        } else Route.Home,
                         modifier = Modifier.padding(innerPadding)
                     ) {
                         composable<Route.Home> { HomeScreen() }

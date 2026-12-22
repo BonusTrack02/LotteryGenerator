@@ -16,6 +16,14 @@
     <string name="scheduled_daily_notification_content_text">Generate lottery numbers!</string>
     <string name="settings_notification_use">Use Notification</string>
     <string name="settings_notification_description">Get notifications at a scheduled time every day.</string>
+    <string name="settings_draw_notifications">Draw result notifications</string>
+    <string name="settings_draw_notification_description">Get notified when new results are available. Tap to compare your saved numbers.</string>
+    <string name="draw_notification_channel">Draw results</string>
+    <string name="draw_notification_title">Draw %1$d results are available</string>
+    <string name="draw_notification_body">Compare your saved numbers with the winning numbers in History.</string>
+    <string name="draw_notification_permission_required">Allow app and draw result notifications in your device settings to receive alerts.</string>
+    <string name="open_notification_settings">Open notification settings</string>
+    <string name="draw_notification_save_error">Couldn’t save notification settings. Please try again.</string>
     <string name="notification_time_format">%1$02d:00</string>
     <string name="save">Save</string>
     <string name="notification_time">Notification Time</string>

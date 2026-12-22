@@ -10,6 +10,8 @@ import android.widget.TextView
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,6 +90,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         Spacer(modifier = Modifier.height(20.dp))
@@ -172,6 +175,15 @@ fun SettingsScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        DrawNotificationSettingsCard(
+            enabled = uiState.drawNotificationsEnabled,
+            isLoading = uiState.isLoadingDrawNotifications || uiState.isSavingDrawNotifications,
+            hasError = uiState.hasDrawNotificationError,
+            onEnabledChange = viewModel::setDrawNotificationsEnabled,
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
