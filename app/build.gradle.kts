@@ -133,6 +133,8 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
+    implementation(libs.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
