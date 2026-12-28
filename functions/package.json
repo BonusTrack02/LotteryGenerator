@@ -10,6 +10,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@google-cloud/firestore": "9.4.1"
+    "@google-cloud/firestore": "9.4.1",
+    "google-auth-library": "11.3.4"
   }
 }
