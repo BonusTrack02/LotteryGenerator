@@ -1,5 +1,6 @@
 const { fetchDrawRange, fetchLatestDraw, sameDraw } = require('./draw-source');
 const { readLatestStoredDraw, saveDraws } = require('./draw-store');
+const { flushDrawNotifications } = require('./draw-notifications');
 
 const seoulDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul',
@@ -15,7 +16,7 @@ function latestSaturday(now = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
-async function syncDraws(db, expectedDate = null, request = fetch) {
+async function syncDraws(db, expectedDate = null, request = fetch, { queueNotification = false } = {}) {
   const stored = await readLatestStoredDraw(db);
   if (!stored) {
     throw new Error('The draws collection is empty. Seed the full draw history first.');
@@ -41,7 +42,13 @@ async function syncDraws(db, expectedDate = null, request = fetch) {
     throw new Error(`Unexpected official results for rounds ${first} through ${latest.round}`);
   }
 
-  return { latestRound: latest.round, ...await saveDraws(db, draws) };
+  return { latestRound: latest.round, ...await saveDraws(db, draws, { queueNotification }) };
 }
 
-module.exports = { latestSaturday, syncDraws };
+async function syncAndNotifyDraws(db, send, expectedDate = null, request = fetch) {
+  const result = await syncDraws(db, expectedDate, request, { queueNotification: true });
+  // Drain even if the scheduled sync returned early because the result exists.
+  return { ...result, notifications: await flushDrawNotifications(db, send) };
+}
+
+module.exports = { latestSaturday, syncDraws, syncAndNotifyDraws };
