@@ -20,6 +20,10 @@ on:
         description: Existing versionCode to promote (beta from internal, production from beta)
         required: false
         type: string
+      version_name:
+        description: Matching versionName (e.g. 2.12.2) for promotions only
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -31,7 +35,8 @@ jobs:
     if: >-
       (github.event_name == 'push' && endsWith(github.ref_name, '-beta')) ||
       (github.event_name == 'workflow_dispatch' && inputs.target == 'internal') ||
-      (github.event_name == 'workflow_dispatch' && inputs.target == 'beta' && inputs.version_code == '')
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'beta' &&
+       inputs.version_code == '' && inputs.version_name == '')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: google-play-internal
@@ -53,6 +58,12 @@ jobs:
       ADMOB_APP_OPEN_AD_ID: ${{ secrets.ADMOB_APP_OPEN_AD_ID }}
 
     steps:
+      - name: Reject promotion inputs for new internal builds
+        if: inputs.target == 'internal' && (inputs.version_code != '' || inputs.version_name != '')
+        run: |
+          echo "Leave version_code and version_name empty when uploading a new internal bundle." >&2
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -139,7 +150,9 @@ jobs:
 
   promote_open_testing:
     name: Promote to open testing
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'beta' && inputs.version_code != ''
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.target == 'beta' &&
+      (inputs.version_code != '' || inputs.version_name != '')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: google-play-internal
@@ -147,10 +160,34 @@ jobs:
       group: google-play-internal
       cancel-in-progress: false
 
-    env:
-      VERSION_CODE: ${{ inputs.version_code }}
-
     steps:
+      - &resolve_promotion
+        name: Resolve version code and Play Console release name
+        shell: bash
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)-prod$ ]]; then
+              echo "Expected a production tag such as 2.12.2+22-prod." >&2
+              exit 1
+            fi
+            VERSION_NAME="${BASH_REMATCH[1]}"
+            VERSION_CODE="${BASH_REMATCH[2]}"
+          elif [[ ! "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Promotions require version_name (X.Y.Z) and a positive numeric version_code." >&2
+            exit 1
+          fi
+
+          release_name="$VERSION_NAME ($VERSION_CODE)"
+          if (( ${#release_name} > 50 )); then
+            echo "The Play Console release name must be at most 50 characters." >&2
+            exit 1
+          fi
+          echo "PLAY_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "PLAY_RELEASE_NAME=$release_name" >> "$GITHUB_ENV"
+
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -162,10 +199,6 @@ jobs:
         run: |
           : "${WORKLOAD_IDENTITY_PROVIDER:?GCP_WORKLOAD_IDENTITY_PROVIDER is required}"
           : "${SERVICE_ACCOUNT:?GCP_SERVICE_ACCOUNT is required}"
-          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
-            echo "A positive numeric versionCode is required for open testing promotion." >&2
-            exit 1
-          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -192,7 +225,8 @@ jobs:
           ./gradlew promoteReleaseArtifact
           --from-track internal
           --promote-track beta
-          --version-code "$VERSION_CODE"
+          --version-code "$PLAY_VERSION_CODE"
+          --release-name "$PLAY_RELEASE_NAME"
           --release-status completed
           --no-daemon
 
@@ -209,6 +243,8 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      - *resolve_promotion
+
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -238,33 +274,12 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Resolve production version code
-        id: release
-        shell: bash
-        env:
-          MANUAL_VERSION_CODE: ${{ inputs.version_code }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            version_code="$MANUAL_VERSION_CODE"
-          elif [[ "$GITHUB_REF_NAME" =~ \+([0-9]+)-prod$ ]]; then
-            version_code="${BASH_REMATCH[1]}"
-          else
-            echo "Production tags must include the versionCode, for example 2.12.0+19-prod." >&2
-            exit 1
-          fi
-
-          if [[ ! "$version_code" =~ ^[1-9][0-9]*$ ]]; then
-            echo "A positive numeric versionCode is required for production promotion." >&2
-            exit 1
-          fi
-
-          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
-
       - name: Promote open testing release to production
         run: >-
           ./gradlew promoteReleaseArtifact
           --from-track beta
           --promote-track production
-          --version-code ${{ steps.release.outputs.version_code }}
+          --version-code "$PLAY_VERSION_CODE"
+          --release-name "$PLAY_RELEASE_NAME"
           --release-status completed
           --no-daemon
