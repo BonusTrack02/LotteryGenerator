@@ -27,8 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bonustrack02.lotterygenerator.R
 import com.bonustrack02.lotterygenerator.BuildConfig
+import com.bonustrack02.lotterygenerator.R
+import com.bonustrack02.lotterygenerator.notification.DrawNotificationChannel
 import com.bonustrack02.lotterygenerator.presentation.splash.AppOpenAdEffect
 import com.bonustrack02.lotterygenerator.presentation.splash.SplashEvent
 import com.bonustrack02.lotterygenerator.presentation.splash.SplashViewModel
@@ -51,7 +52,11 @@ class SplashActivity : ComponentActivity() {
     }
 
     private fun navigateToMain() {
-        startActivity(Intent(this, MainActivity::class.java))
+        val mainIntent = Intent(this, MainActivity::class.java)
+        if (intent.getBooleanExtra(DrawNotificationChannel.OPEN_HISTORY, false)) {
+            mainIntent.putExtra(DrawNotificationChannel.OPEN_HISTORY, true)
+        }
+        startActivity(mainIntent)
         finish()
     }
 

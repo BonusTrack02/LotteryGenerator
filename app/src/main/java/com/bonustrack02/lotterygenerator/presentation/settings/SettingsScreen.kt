@@ -109,10 +109,9 @@ fun SettingsScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(
                             text = stringResource(R.string.settings_notification_use),
                             fontSize = with(density) { 16.dp.toSp() },

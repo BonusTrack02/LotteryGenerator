@@ -13,8 +13,8 @@
     <string name="sort_oldest">과거순</string>
     <string name="scheduled_daily_notification_name">매일 알림</string>
     <string name="scheduled_daily_notification_content_text">로또 번호를 생성해보세요!</string>
-    <string name="settings_notification_use">알림 사용</string>
-    <string name="settings_notification_description">매일 지정된 시간에 알림을 수신합니다.</string>
+    <string name="settings_notification_use">번호 생성 리마인더</string>
+    <string name="settings_notification_description">매일 설정한 시간에 로또 번호를 뽑을 수 있도록 알려드려요.</string>
     <string name="settings_draw_notifications">추첨 결과 알림</string>
     <string name="settings_draw_notification_description">새 추첨 결과가 등록되면 알려드려요. 알림을 눌러 저장한 번호와 비교해보세요.</string>
     <string name="draw_notification_channel">추첨 결과</string>

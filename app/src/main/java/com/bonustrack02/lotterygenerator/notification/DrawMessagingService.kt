@@ -10,7 +10,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.bonustrack02.lotterygenerator.R
-import com.bonustrack02.lotterygenerator.activities.MainActivity
+import com.bonustrack02.lotterygenerator.activities.SplashActivity
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
@@ -42,7 +42,7 @@ class DrawMessagingService : FirebaseMessagingService() {
             if (!claimed) return
 
             DrawNotificationChannel.create(this)
-            val intent = Intent(this, MainActivity::class.java).apply {
+            val intent = Intent(this, SplashActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 putExtra(DrawNotificationChannel.OPEN_HISTORY, true)
             }
