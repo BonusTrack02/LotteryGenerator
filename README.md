@@ -3,6 +3,8 @@
 ## You can download on...
 [Google Play link](https://play.google.com/store/apps/details?id=com.bonustrack02.lotterygenerator)
 
+릴리스 빌드는 R8 코드 최적화·난독화와 리소스 축소를 사용합니다. 라이브러리별 보존 규칙과 검증 방법은 [R8 최적화 안내](docs/R8_OPTIMIZATION.md)를 참고하세요.
+
 ## 앱에서 회차별 비교
 
 기록 화면은 서버에 저장된 최신 추첨 결과를 기본 비교 회차로 선택합니다. 상단에서 회차를 검색하고 선택하면 아래의 모든 생성 기록에 같은 회차의 본번호 일치 개수, 보너스 일치 여부, 등수 조건이 표시됩니다. 생성일·실제 구매 여부와 관계없이 번호를 비교하는 기능이며, 생성 기록의 Room 스키마와 Unix 초 타임스탬프는 그대로 사용합니다.

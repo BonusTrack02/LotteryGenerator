@@ -48,6 +48,11 @@ jobs:
           debugAdmobNativeAdId=ca-app-pub-3940256099942544/2247696110
           debugAdmobWebViewBannerAdId=ca-app-pub-3940256099942544/6300978111
           debugAdmobAppOpenAdId=ca-app-pub-3940256099942544/9257395921
+          admobApplicationId=ca-app-pub-3940256099942544~3347511713
+          admobBannerAdId=ca-app-pub-3940256099942544/6300978111
+          admobNativeAdId=ca-app-pub-3940256099942544/2247696110
+          admobWebViewBannerAdId=ca-app-pub-3940256099942544/6300978111
+          admobAppOpenAdId=ca-app-pub-3940256099942544/9257395921
           PROPERTIES
 
           cat > app/google-services.json <<'JSON'
@@ -78,6 +83,22 @@ jobs:
 
       - name: Run unit tests, lint, and debug build
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
+
+      - name: Build optimized release bundle without uploading CI mappings
+        run: |
+          ./gradlew :app:bundleRelease -x :app:uploadCrashlyticsMappingFileRelease --no-daemon
+          test -s app/build/outputs/mapping/release/mapping.txt
+          test -s app/build/outputs/mapping/release/configuration.txt
+
+      - name: Upload optimized release bundle and R8 reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: lottery-generator-release-check-${{ github.sha }}
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

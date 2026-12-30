@@ -128,6 +128,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload R8 mapping and reports
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lottery-generator-r8-${{ github.ref_name }}
+          path: app/build/outputs/mapping/release/
+          if-no-files-found: error
+          retention-days: 30
+
   promote_open_testing:
     name: Promote to open testing
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'beta' && inputs.version_code != ''
