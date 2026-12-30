@@ -9,8 +9,8 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.bonustrack02.domain.repository.AlarmRepository
 import com.bonustrack02.domain.usecase.RescheduleAlarmUseCase
-import com.bonustrack02.lotterygenerator.activities.MainActivity
 import com.bonustrack02.lotterygenerator.R
+import com.bonustrack02.lotterygenerator.activities.SplashActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +43,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         manager.createNotificationChannel(channel)
 
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val intent = Intent(context, SplashActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pendingIntent = PendingIntent.getActivity(
