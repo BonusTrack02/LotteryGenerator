@@ -1,22 +1,33 @@
 # Google Play deployment
 
-The `Google Play CD` workflow uses the tag suffix to select the deployment:
+The `Google Play CD` workflow uses the tag suffix to select the deployment.
 
 - `*-beta` builds, signs, and publishes an app bundle to open testing (`beta`).
-- `*-prod` promotes the matching open testing release to production.
+- `X.Y.Z+CODE-prod` promotes the specified open testing bundle to production.
+  For example, `2.12.2+22-prod` selects version code `22` and sets the Play
+  Console release name to `2.12.2 (22)`, even if a newer beta exists.
 
-It can also be run manually from the Actions tab:
+## Manual deployments
 
-| Target | version_code | Action |
-| --- | --- | --- |
-| `beta` | Empty | Build and upload a new bundle to open testing. |
-| `beta` | Existing internal versionCode | Promote that exact internal release to open testing without rebuilding or uploading it again. |
-| `internal` | Empty | Build and upload a new bundle to internal testing. |
-| `production` | Existing open testing versionCode | Promote that exact open testing release to production. |
+In the Actions tab, choose **Google Play CD** and **Run workflow**. Select the
+branch containing the workflow configuration you intend to run.
 
-For example, `target=beta` and `version_code=20` promotes versionCode 20 from
-internal testing to open testing. Select the branch containing the workflow
-configuration you intend to run.
+| Target | `version_code` | `version_name` | Action |
+| --- | --- | --- | --- |
+| `internal` | Empty | Empty | Build and upload a new internal testing bundle. |
+| `beta` | Empty | Empty | Build and upload a new open testing bundle. |
+| `beta` | Internal bundle code | Matching version name | Promote from internal to open testing. |
+| `production` | Open testing bundle code | Matching version name | Promote from open testing to production. |
+
+For a promotion, copy both values from the intended bundle in Play Console.
+For example, enter `22` and `2.12.2` to set the release name to `2.12.2 (22)`.
+The code selects the existing bundle. The name labels the release in Play
+Console. The workflow checks the input formats, so verify that the two values
+belong to the same bundle before running it.
+
+Promotions require a positive integer code and a version name in `X.Y.Z`
+format. The combined release name must fit within 50 characters. Supplying
+only one value stops the workflow before it can upload or promote a bundle.
 
 ## GitHub environment
 
@@ -66,7 +77,7 @@ Add these secrets to the `google-play-internal` environment or the repository:
 | `ADMOB_APP_OPEN_AD_ID` | Production app-open ad unit ID |
 
 The production environment does not need the build and signing secrets because
-it promotes an existing internal release. It still resolves the two Google
+it promotes an existing open testing release. It still resolves the two Google
 Cloud variables listed above and can retain approval protection rules.
 
 Encode files as single-line base64 values on macOS:
@@ -87,9 +98,9 @@ repository.
 3. Push a beta tag containing the app version and `versionCode`, for example
    `2.12.0+20-beta`. The workflow uploads versionCode 20 to open testing.
 4. After testing and completing the release into `main`, push
-   `2.12.0+20-prod`. The workflow extracts versionCode 20 from the tag and
-   promotes that exact open testing release to production.
+   `2.12.0+20-prod`. The workflow promotes version code `20` to production
+   with the release name `2.12.0 (20)`.
 
 Every new bundle upload must use a `versionCode` that has not been uploaded before.
-The corresponding production tag must use the same versionCode so that the
-tested artifact is promoted without rebuilding or uploading it again.
+Use the same version name and code in the production tag as in the beta tag.
+Promotion reuses the tested bundle without rebuilding or uploading it again.
